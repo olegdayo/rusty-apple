@@ -37,7 +37,30 @@ impl Color {
     }
 }
 
-pub fn process_image(frame: &Video, video_width: u32, video_height: u32) -> String {
+pub fn process_image_ascii(frame: &Video, video_width: u32, video_height: u32) -> String {
+    let data = [
+        format!("P6\n{} {}\n255\n", frame.width(), frame.height()).as_bytes(),
+        frame.data(0),
+    ]
+    .concat();
+    let img = image::load_from_memory(&data).unwrap().resize(
+        video_width,
+        video_height,
+        image::imageops::FilterType::Gaussian,
+    );
+
+    let mut art = String::new();
+    for i in 0..img.height() {
+        for j in 0..img.width() {
+            let pixel = Color::from_pixel(img.get_pixel(j, i));
+            art += &pixel.to_ascii_art().to_string();
+        }
+        art += "\n";
+    }
+    art
+}
+
+pub fn process_image_emoji(frame: &Video, video_width: u32, video_height: u32) -> String {
     let data = [
         format!("P6\n{} {}\n255\n", frame.width(), frame.height()).as_bytes(),
         frame.data(0),

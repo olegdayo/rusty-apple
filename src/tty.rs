@@ -2,13 +2,18 @@ use std::io::Write;
 
 use ffmpeg_next::util::frame::video::Video;
 
-pub fn run(video_width: u32, video_height: u32) {
+pub fn run(video_width: u32, video_height: u32, f: fn(&Video, u32, u32) -> String) {
     loop {
-        run_video("./data/bad-apple.mp4", video_width, video_height);
+        run_video("./data/bad-apple.mp4", video_width, video_height, f);
     }
 }
 
-fn run_video<P: AsRef<std::path::Path> + ?Sized>(path: &P, video_width: u32, video_height: u32) {
+fn run_video<P: AsRef<std::path::Path> + ?Sized>(
+    path: &P,
+    video_width: u32,
+    video_height: u32,
+    f: fn(&Video, u32, u32) -> String,
+) {
     let mut input = ffmpeg_next::format::input(path).unwrap();
     let stream = input
         .streams()
@@ -34,12 +39,12 @@ fn run_video<P: AsRef<std::path::Path> + ?Sized>(path: &P, video_width: u32, vid
     for (stream, packet) in input.packets() {
         if stream.index() == index {
             decoder.send_packet(&packet).unwrap();
-            output_frames(&mut decoder, &mut scaler, video_width, video_height).unwrap();
+            output_frames(&mut decoder, &mut scaler, video_width, video_height, f).unwrap();
         }
     }
 
     decoder.send_eof().unwrap();
-    output_frames(&mut decoder, &mut scaler, video_width, video_height).unwrap();
+    output_frames(&mut decoder, &mut scaler, video_width, video_height, f).unwrap();
 }
 
 fn output_frames(
@@ -47,12 +52,13 @@ fn output_frames(
     scaler: &mut ffmpeg_next::software::scaling::Context,
     video_width: u32,
     video_height: u32,
+    f: fn(&Video, u32, u32) -> String,
 ) -> Result<(), ffmpeg_next::Error> {
     let mut decoded = Video::empty();
     while decoder.receive_frame(&mut decoded).is_ok() {
         let mut rgb_frame = Video::empty();
         scaler.run(&decoded, &mut rgb_frame)?;
-        let art = crate::art::process_image(&rgb_frame, video_width, video_height);
+        let art = f(&rgb_frame, video_width, video_height);
 
         print!("\x1B[2J\x1B[1;1H");
         std::io::stdout().write_all(art.as_bytes()).unwrap();

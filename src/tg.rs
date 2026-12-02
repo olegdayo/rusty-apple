@@ -3,7 +3,7 @@ use std::sync::mpsc;
 use ffmpeg_next::util::frame::video::Video;
 use teloxide::{prelude::*, utils::command::BotCommands};
 
-pub async fn run_tg(video_width: u32, video_height: u32) {
+pub async fn run(video_width: u32, video_height: u32) {
     dotenv::dotenv().unwrap();
     let bot = Bot::from_env();
 
@@ -115,7 +115,7 @@ fn output_frames(
     while decoder.receive_frame(&mut decoded).is_ok() {
         let mut rgb_frame = Video::empty();
         scaler.run(&decoded, &mut rgb_frame)?;
-        let art = crate::art::process_image(&rgb_frame, video_width, video_height);
+        let art = crate::art::process_image_emoji(&rgb_frame, video_width, video_height);
         writer.send(art).unwrap();
     }
     Ok(())

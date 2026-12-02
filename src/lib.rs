@@ -9,3 +9,6 @@ pub const VIDEO_HEIGHT: Flag<u32> = new_flag!("-h", "--height").mandatory().help
 pub const TYPE: Flag<String> = new_flag!("-t", "--type")
     .mandatory()
     .help("type of bad apple to launch: tty/tg");
+pub const COLOR: Flag<String> = new_flag!("-c", "--color")
+    .mandatory()
+    .help("color of bad apple to launch: ascii/emoji");
